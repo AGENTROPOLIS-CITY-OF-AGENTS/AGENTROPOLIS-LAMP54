@@ -1,0 +1,191 @@
+# Reusable LAMP54 Pages pipeline.
+# FORCEFIELD54: default-deny permissions, SHA-pinned official actions only.
+# STRATA54: checksum -> static assets -> secrets -> browser -> artifact -> deploy.
+name: Agentropolis Pages reusable
+
+on:
+  workflow_call:
+    inputs:
+      deploy_requested:
+        description: Set true only for an authorized manual Pages deploy
+        type: boolean
+        default: false
+      neuro_deploy_authorization:
+        description: Must equal NEURO-APPROVED-DEPLOY to allow Pages deploy jobs
+        type: string
+        default: ""
+      manifest_path:
+        description: Checksum manifest path
+        type: string
+        default: SHA256SUMS.txt
+      environment_name:
+        description: GitHub Pages environment name
+        type: string
+        default: github-pages
+      site_allowlist:
+        description: Comma-separated static files/directories staged into _site
+        type: string
+        default: index.html,.nojekyll,BUILD-RECEIPT.md,DESIGN.md,EVIDENCE.md,QUALIFICATION.md,SHA256SUMS.txt,previews
+
+permissions: {}
+
+jobs:
+  checksum-integrity:
+    name: checksum-integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Verify repository checksums
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+        run: python3 scripts/verify_repo_checksums.py --manifest "${MANIFEST_PATH}"
+
+  static-asset-validation:
+    name: static-asset-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Validate static assets
+        run: python3 scripts/validate_static_assets.py
+
+  secret-detection:
+    name: secret-detection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Scan repository for secrets
+        run: python3 scripts/scan_secrets.py
+
+  browser-regression:
+    name: browser-regression
+    needs: [static-asset-validation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Run headless browser regression
+        run: python3 scripts/browser_regression.py
+
+  build-pages-artifact:
+    name: build-pages-artifact
+    needs: [checksum-integrity, static-asset-validation, secret-detection, browser-regression]
+    if: ${{ inputs.deploy_requested == true && inputs.neuro_deploy_authorization == 'NEURO-APPROVED-DEPLOY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Stage allowlisted static site
+        env:
+          SITE_ALLOWLIST: ${{ inputs.site_allowlist }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import shutil
+          from pathlib import Path
+
+          root = Path(".").resolve()
+          site = root / "_site"
+          if site.exists():
+              shutil.rmtree(site)
+          site.mkdir()
+
+          blocked = {".git", ".github", "scripts", "rooms", "tools"}
+          allowlist = [item.strip() for item in os.environ["SITE_ALLOWLIST"].split(",") if item.strip()]
+          if not allowlist:
+              raise SystemExit("SITE_ALLOWLIST is empty")
+
+          for rel in allowlist:
+              if rel in blocked or rel.startswith(".git") or "/" in rel.strip("/"):
+                  if rel != "previews":
+                      raise SystemExit(f"refusing non-allowlisted path: {rel}")
+              src = root / rel
+              if not src.exists():
+                  raise SystemExit(f"allowlisted path missing: {rel}")
+              dest = site / rel
+              if src.is_dir():
+                  shutil.copytree(src, dest)
+              else:
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(src, dest)
+
+          shipped = sorted(p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file())
+          forbidden = [p for p in shipped if p.split("/", 1)[0] in blocked or p.startswith(".git")]
+          if forbidden:
+              raise SystemExit(f"forbidden files staged: {forbidden}")
+          print("staged files:")
+          for name in shipped:
+              print(f"  {name}")
+          PY
+      - name: Configure Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy-pages:
+    name: deploy-pages
+    needs: [build-pages-artifact]
+    if: ${{ inputs.deploy_requested == true && inputs.neuro_deploy_authorization == 'NEURO-APPROVED-DEPLOY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: ${{ inputs.environment_name }}
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

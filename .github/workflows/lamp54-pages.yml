@@ -1,0 +1,48 @@
+# LAMP54 caller workflow.
+# pull_request: validation only. No push trigger. No automatic Pages deploy.
+# Manual deploy requires workflow_dispatch + deploy=true + NEURO-APPROVED-DEPLOY.
+name: LAMP54 Pages
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Set true to deploy to GitHub Pages (manual NEURO authorization required)
+        type: boolean
+        default: false
+      neuro_authorization:
+        description: Type NEURO-APPROVED-DEPLOY to authorize manual Pages deployment
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: "lamp54-pages-${{ github.event_name == 'workflow_dispatch' && inputs.deploy && 'deploy' || github.ref }}"
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: validate
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/agentropolis-pages-reusable.yml
+    with:
+      deploy_requested: false
+      neuro_deploy_authorization: ""
+
+  manual-deploy:
+    name: manual-deploy
+    needs: [validate]
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy == true && inputs.neuro_authorization == 'NEURO-APPROVED-DEPLOY' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/agentropolis-pages-reusable.yml
+    with:
+      deploy_requested: true
+      neuro_deploy_authorization: ${{ inputs.neuro_authorization }}
