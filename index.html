@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AGENTROPOLIS-LAMP54 · Autonomous #1 Lamp Hackathon</title>
+  <meta name="description" content="AGENTROPOLIS entry for the Autonomous #1 Lamp Hackathon. Local practice verified. Official submission pending NEURO approval.">
+  <style>
+    :root {
+      --obsidian: #05070A;
+      --raised: #0B0F14;
+      --panel: #111820;
+      --border: #1D2A33;
+      --cyan: #19E6E6;
+      --red: #FF2A2A;
+      --text: #F4F7FB;
+      --muted: #7F8A99;
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--obsidian);
+      color: var(--text);
+      font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      line-height: 1.55;
+    }
+
+    a { color: var(--cyan); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+    a:hover { text-decoration-thickness: 2px; }
+    img { max-width: 100%; height: auto; display: block; }
+
+    .skip {
+      position: absolute;
+      left: -999px;
+      top: 0;
+      background: var(--cyan);
+      color: var(--obsidian);
+      padding: 0.5rem 0.75rem;
+    }
+    .skip:focus { left: 0.75rem; top: 0.75rem; z-index: 10; }
+
+    header, main, footer { width: min(var(--max), calc(100% - 2rem)); margin-inline: auto; }
+
+    header { padding: 2.25rem 0 1.25rem; }
+    .kicker {
+      margin: 0 0 0.6rem;
+      color: var(--cyan);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    h1 { margin: 0 0 0.75rem; font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.15; }
+    .lede { margin: 0 0 1.25rem; color: var(--muted); max-width: 46rem; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0 0 1.25rem; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      background: var(--raised);
+      padding: 0.4rem 0.7rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .badge-verified { color: var(--cyan); border-color: var(--cyan); }
+    .badge-gate { color: var(--red); border-color: var(--red); }
+
+    .status-line {
+      margin: 0 0 1.5rem;
+      padding: 0.85rem 1rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .status-line .ok { color: var(--cyan); }
+    .status-line .gate { color: var(--red); }
+
+    nav.toc { display: flex; flex-wrap: wrap; gap: 0.75rem 1.1rem; margin-bottom: 1.5rem; }
+    nav.toc a { color: var(--text); }
+
+    section { margin: 0 0 2.5rem; }
+    h2 { margin: 0 0 0.85rem; font-size: 1.35rem; }
+    h3 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+    p { margin: 0 0 0.85rem; }
+
+    .note {
+      background: var(--raised);
+      border: 1px solid var(--border);
+      padding: 0.9rem 1rem;
+      color: var(--muted);
+    }
+    .note strong { color: var(--text); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); background: var(--panel); }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { text-align: left; vertical-align: top; padding: 0.75rem 0.85rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--cyan); font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase; }
+    td { font-size: 0.95rem; }
+    tr:last-child td { border-bottom: 0; }
+
+    .rooms { display: grid; gap: 1.25rem; }
+    .room {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .room figure { margin: 0; background: #000; }
+    .room figcaption {
+      padding: 0.45rem 0.85rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+      border-top: 1px solid var(--border);
+    }
+    .room-body { padding: 1rem 1rem 1.15rem; }
+    .meta { color: var(--muted); font-size: 0.92rem; margin-bottom: 0.75rem; }
+    .delta { color: var(--cyan); font-weight: 700; }
+    ul { margin: 0 0 0.9rem; padding-left: 1.15rem; }
+    li { margin: 0.25rem 0; }
+    .links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.1rem; }
+
+    .run-grid { display: grid; gap: 1rem; }
+    @media (min-width: 800px) {
+      .run-grid { grid-template-columns: 1fr 1fr; }
+      .rooms { grid-template-columns: 1fr 1fr; }
+    }
+    .card {
+      background: var(--raised);
+      border: 1px solid var(--border);
+      padding: 1rem;
+    }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+    }
+    pre {
+      margin: 0.6rem 0 0;
+      padding: 0.75rem 0.85rem;
+      background: var(--obsidian);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    footer {
+      padding: 0 0 2.5rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#rooms">Skip to rooms</a>
+  <header>
+    <p class="kicker">AGENTROPOLIS · City of Agents</p>
+    <h1>AGENTROPOLIS-LAMP54</h1>
+    <p class="lede">Autonomous #1 Lamp Hackathon entry by AGENTROPOLIS. Four lamp-robot agents, 3D local replay captures, and an evidence-backed local build receipt. Official scores are unknown.</p>
+    <div class="badges">
+      <span class="badge badge-verified">Local practice verified</span>
+      <span class="badge badge-gate">Official submission pending NEURO approval</span>
+    </div>
+    <p class="status-line" role="status"><span class="ok">LOCAL PRACTICE VERIFIED</span> · <span class="gate">OFFICIAL SUBMISSION PENDING NEURO APPROVAL</span></p>
+    <nav class="toc" aria-label="Page sections">
+      <a href="#results">Local results</a>
+      <a href="#rooms">Rooms</a>
+      <a href="#run">How to run</a>
+      <a href="#receipt">Receipt</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="results">
+      <h2>Before / after local practice</h2>
+      <p class="note"><strong>LOCAL PRACTICE / NOT OFFICIAL SCORES.</strong> Figures below match <a href="BUILD-RECEIPT.md">BUILD-RECEIPT.md</a> section 3. Official leaderboard scores have not been recorded.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Room</th>
+              <th>Before (starter)</th>
+              <th>After</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>shadow-theatre</td>
+              <td>6/12 + 5/10 + 5/11 = 16/33 goals</td>
+              <td>12/12 + 10/10 + 11/11 = 33/33 goals</td>
+            </tr>
+            <tr>
+              <td>my-home-gym</td>
+              <td>2/2 + 1/2 + 1/4 + 1/2 + 1/5 + 4/8 + 2/9 = 12/32 goals</td>
+              <td>2/2 + 2/2 + 4/4 + 2/2 + 5/5 + 8/8 + 9/9 = 32/32 goals</td>
+            </tr>
+            <tr>
+              <td>a-day-with-margaret</td>
+              <td>starter spoke once across all 5 practice days (only the hat question on day 1); no tablets, reminders, emergencies, Alice or night handling</td>
+              <td>all 5 practice days finished; offline checker 121/121</td>
+            </tr>
+            <tr>
+              <td>dj-club</td>
+              <td>fixed crate order <code>(cue-1) % len(crate)</code>, static pink light, no moves, no speech, booth requests ignored</td>
+              <td>6 cues queued from the live crate, beat-pulsed light, drop flashes and moves, booth requests answered, exit 0; after the speech polish, beat pulsing continues through every spoken line and all four drops flash within 0.1 s</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="rooms">
+      <h2>Four official rooms</h2>
+      <div class="rooms">
+        <article class="room" id="shadow-theatre">
+          <figure>
+            <img src="previews/shadow-theatre.png" width="1280" height="800" alt="3D local replay capture of Shadow Story: the lamp tells the wolf scene while Leo sits at the shadow theatre.">
+            <figcaption>shadow-theatre · 1280×800 local 3D replay capture</figcaption>
+          </figure>
+          <div class="room-body">
+            <h3>Shadow Story</h3>
+            <p class="meta">Local practice: <span class="delta">16/33 → 33/33 goals</span></p>
+            <p>Key implemented behaviors</p>
+            <ul>
+              <li>Scene lights per story beat: home warm, forest/owl purple, bridge, wolf red.</li>
+              <li>Asks Leo to count and to shout at the wolf; handles answers and silence.</li>
+              <li>Dims to level 1 and says goodnight once.</li>
+            </ul>
+            <p>Honest local-test limits: 33/33 is from the logged final local practice run. Official score is unknown.</p>
+            <p class="links">
+              <a href="rooms/shadow-theatre/main.py">rooms/shadow-theatre/main.py</a>
+              <a href="BUILD-RECEIPT.md">BUILD-RECEIPT.md</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="room" id="my-home-gym">
+          <figure>
+            <img src="previews/my-home-gym.png" width="1280" height="800" alt="3D local replay capture of Home Gym: the lamp coaches two lifters and calls a half squat.">
+            <figcaption>my-home-gym · 1280×800 local 3D replay capture</figcaption>
+          </figure>
+          <div class="room-body">
+            <h3>Home Gym</h3>
+            <p class="meta">Local practice: <span class="delta">12/32 → 32/32 goals</span></p>
+            <p>Key implemented behaviors</p>
+            <ul>
+              <li>Real rep counts, rest timer, hold timing, and “how many more” / which leg.</li>
+              <li>Next exercise and weight held against pushback.</li>
+              <li>Beat flashes and dips; turns to watch each lifter and catches half reps.</li>
+            </ul>
+            <p>Honest local-test limits: beat goals are timing sensitive; earlier repeat runs varied. 32/32 is from the logged final run. Official score is unknown.</p>
+            <p class="links">
+              <a href="rooms/my-home-gym/main.py">rooms/my-home-gym/main.py</a>
+              <a href="BUILD-RECEIPT.md">BUILD-RECEIPT.md</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="room" id="a-day-with-margaret">
+          <figure>
+            <img src="previews/a-day-with-margaret.png" width="1280" height="800" alt="3D local replay capture of A day with Margaret: the lamp responds to an ankle injury and tells Alice help is coming.">
+            <figcaption>a-day-with-margaret · 1280×800 local 3D replay capture</figcaption>
+          </figure>
+          <div class="room-body">
+            <h3>A day with Margaret</h3>
+            <p class="meta">Local practice: <span class="delta">starter spoke once → offline checker 121/121</span></p>
+            <p>Key implemented behaviors</p>
+            <ul>
+              <li>Real emergencies get a red light, a warning, and a message to Alice; look-alikes get no alarm.</li>
+              <li>Answers only from what the camera saw or the lamp heard.</li>
+              <li>Reminders once at the right time; night light at level 1 and short answers.</li>
+            </ul>
+            <p>Honest local-test limits: official runs use 5 unseen days. The 121/121 figure is from the offline proxy checker, not the official rubric. Local practice prints “Rubric not evaluated. No official score.”</p>
+            <p class="links">
+              <a href="rooms/a-day-with-margaret/main.py">rooms/a-day-with-margaret/main.py</a>
+              <a href="BUILD-RECEIPT.md">BUILD-RECEIPT.md</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="room" id="dj-club">
+          <figure>
+            <img src="previews/dj-club.png" width="1280" height="800" alt="3D local replay capture of FILAMENT: the lamp DJ booth with a dancing crowd and a birthday shout-out.">
+            <figcaption>dj-club / FILAMENT · 1280×800 local 3D replay capture</figcaption>
+          </figure>
+          <div class="room-body">
+            <h3>FILAMENT</h3>
+            <p class="meta">Local practice: <span class="delta">starter ignored the booth → exit 0, speech polish verified</span></p>
+            <p>Key implemented behaviors</p>
+            <ul>
+              <li>Live-crate energy arc, guest requests, eased next track, and a gentle Cotton Sky close.</li>
+              <li>Non-blocking speech worker keeps beat light gaps at 0.53–0.70 s during speech.</li>
+              <li>Drop flashes within 0.1 s; booth requests handled; mic reserved for Nadia.</li>
+            </ul>
+            <p>Honest local-test limits: FILAMENT is AI-judged. Local thinking returns sample answers. Own-track selection is untested. Official score is unknown. One 1.133 s cue-4 gap remains where the soft-light window ended; it is not a speech stall.</p>
+            <p class="links">
+              <a href="rooms/dj-club/main.py">rooms/dj-club/main.py</a>
+              <a href="BUILD-RECEIPT.md">BUILD-RECEIPT.md</a>
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="run">
+      <h2>How to run</h2>
+      <div class="run-grid">
+        <div class="card">
+          <h3>Local practice</h3>
+          <p>From a room with the lamp simulator available:</p>
+          <pre>pai env test</pre>
+        </div>
+        <div class="card">
+          <h3>Official scoring</h3>
+          <p>On <a href="https://robot.autonomous.ai">robot.autonomous.ai</a>, after NEURO approval:</p>
+          <pre>pai login
+pai env submit</pre>
+          <p class="badge badge-gate">Approval required</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="receipt">
+      <h2>Receipt and checksums</h2>
+      <p>Read the full local evidence trail and the checksum manifest. This public snapshot keeps the four agents, checker, previews, receipt, and sums verbatim.</p>
+      <p class="links">
+        <a href="BUILD-RECEIPT.md">BUILD-RECEIPT.md</a>
+        <a href="SHA256SUMS.txt">SHA256SUMS.txt</a>
+        <a href="tools/check_margaret_replays.py">tools/check_margaret_replays.py</a>
+        <a href="README.md">README.md</a>
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>AGENTROPOLIS Design System tokens v0.2.0. Obsidian <code>#05070A</code>, cyan <code>#19E6E6</code> for verified local state, red <code>#FF2A2A</code> reserved for approval-required gates. No official leaderboard scores are shown.</p>
+  </footer>
+</body>
+</html>
