@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AGENTROPOLIS-LAMP54</title><style>
+:root{--obsidian:#080B10;--panel:#090B0F;--cyan:#00E5FF;--red:#FF2638;--neon:#39FF7A;--ink:#E8F6F8;--line:rgba(0,229,255,.28)}
+*{box-sizing:border-box}body{margin:0;background:#000;color:var(--ink);font-family:Rajdhani,system-ui,sans-serif}
+.bar{background:var(--obsidian);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.badge{background:var(--red);color:#fff;padding:3px 8px;font-weight:800;letter-spacing:.14em;font-size:11px}
+h1{font-family:Orbitron,system-ui;letter-spacing:.08em;margin:8px 16px}h1 span{color:var(--cyan)}h1 b{color:var(--red)}
+.kicker{font-family:monospace;color:var(--cyan);letter-spacing:.3em;font-size:11px;margin:16px}
+#gate{margin:16px;border:1px solid var(--red);background:rgba(8,11,16,.85);padding:16px;backdrop-filter:blur(8px)}
+button{min-height:44px;padding:10px 16px;background:var(--cyan);color:#080B10;border:0;font-weight:800;letter-spacing:.12em;cursor:pointer}
+button.ghost{background:transparent;color:var(--cyan);border:1px solid var(--line)}
+#stage{height:52vh;position:relative;background:#000}canvas{width:100%;height:100%;display:block;touch-action:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;padding:16px}
+.card{border:1px solid var(--line);background:var(--panel);padding:16px}.card h3{color:var(--cyan);letter-spacing:.1em}
+.lime{color:var(--neon)}.red{color:var(--red)}[hidden]{display:none!important}
+@media(max-width:390px){h1{font-size:22px}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="bar"><span class="badge">YOU ARE HERE</span><strong>AGENTROPOLIS - LAMP54</strong><span>LOCAL PRACTICE VERIFIED</span><span class="red">OFFICIAL SUBMISSION PENDING NEURO APPROVAL</span></div>
+<p class="kicker">ENTITY54 ENTRY POINT - DEFAULT DENY - PRODUCTION HOLD</p>
+<h1><span>AGENTROPOLIS</span>-<b>LAMP54</b></h1>
+<section id="gate"><h2>ENTITY54 GATE</h2><p>Permission check plus a receipt you can verify. This static demo grants no authority, moves no value, submits nothing.</p><button id="enter">PRESENT SLIP</button> <span id="receipt" role="status"></span></section>
+<main id="app" hidden>
+<div id="stage"><canvas id="c" aria-label="Interactive LAMP54 tower, drag to orbit"></canvas></div>
+<div style="padding:0 16px"><button class="ghost" data-view="front">FRONT</button> <button class="ghost" data-view="orbit">ORBIT</button> <button class="ghost" id="fallbackBtn">2D FALLBACK</button></div>
+<section class="grid" id="rooms"></section>
+<section class="grid"><article class="card"><h3>EVIDENCE</h3><p>Shadow 16/33 to 33/33, Gym 12/32 to 32/32 local practice. Margaret offline checker 121/121, not official rubric. FILAMENT speech polish local, AI-judged official unknown.</p></article>
+<article class="card"><h3>GOVERNANCE</h3><p>ENTITY54 authorization, VERITY verification, FA54 receipts: proposed integration only, no live contract claimed. Authority NONE.</p></article>
+<article class="card"><h3>STATUS</h3><p class="lime">Implemented: static showcase.</p><p>Simulated: gate receipt.</p><p class="red">Unavailable: official scores, submission, Pages deploy.</p></article></section>
+</main>
+<script>
+const rooms=[["Shadow Story","33/33 local"],["Home Gym","32/32 local"],["A day with Margaret","121/121 offline checker"],["FILAMENT","speech polish local"]];
+rooms.forEach(r=>{let a=document.createElement('article');a.className='card';a.innerHTML='<h3>'+r[0]+'</h3><p>'+r[1]+'</p><p>Official score UNKNOWN</p>';document.getElementById('rooms').append(a)});
+document.getElementById('enter').onclick=()=>{document.getElementById('app').hidden=false;document.getElementById('receipt').textContent=' ALLOW demo receipt LAMP54-'+Date.now().toString(36);draw(0)};
+let ang=0,drag=false,px=0;const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+function draw(a){cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio;ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);let cx=cv.width/2,base=cv.height*.85;for(let i=0;i<11;i++){let x=cx+Math.sin(a+i)*cv.width*.28,w=cv.width*.07,h=cv.height*(.35+((i*37)%40)/100);ctx.fillStyle='#000';ctx.strokeStyle=i%3?'#00E5FF':'#FF2638';ctx.fillRect(x-w/2,base-h,w,h);ctx.strokeRect(x-w/2,base-h,w,h);for(let y=base-h+10;y<base-10;y+=18){ctx.fillStyle=(y+i)%2?'#00E5FF':'#FF2638';ctx.fillRect(x-4,y,8,6)}}ctx.fillStyle='#BFFF00';ctx.font='bold 28px monospace';ctx.textAlign='center';ctx.fillText('LAMP54',cx,base-cv.height*.62)}
+cv.onpointerdown=e=>{drag=true;px=e.clientX};cv.onpointermove=e=>{if(drag){ang+=(e.clientX-px)*.01;px=e.clientX;draw(ang)}};cv.onpointerup=()=>drag=false;
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>draw(b.dataset.view=='front'?0:1.2));
+document.getElementById('fallbackBtn').onclick=()=>{cv.hidden=!cv.hidden};
+if(!window.CanvasRenderingContext2D)cv.hidden=true;
+</script></body></html>
