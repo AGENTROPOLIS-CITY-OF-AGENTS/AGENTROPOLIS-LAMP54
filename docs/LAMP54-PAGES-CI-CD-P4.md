@@ -11,7 +11,7 @@ This receipt records the P4 GitHub Pages CI/CD architecture added on top of `mai
 
 - **MEOEQ**: keep the cheaper honest path. The showcase stays a static `index.html` shell with no CDN, no paid browser service, and a gzip budget check. CI uses official GitHub Actions and Python stdlib plus the runner's Chrome, not a third-party browser cloud.
 - **STRATA54**: layered gates, each one narrower than a full deploy. Checksums, static assets, secrets, and browser regression run before any artifact is built. Deploy jobs stay behind a second NEURO string gate.
-- **FORCEFIELD54**: default-deny. Reusable and caller workflows start at `permissions: {}`. Pull-request runs receive only `contents: read`. Pages write and OIDC token write exist only on the manual-deploy caller. Checkouts use `persist-credentials: false`. `${{ inputs.* }}` values are passed through `env:` and never interpolated into `run:` shells.
+- **FORCEFIELD54**: default-deny. The caller workflow starts at `permissions: {}`. Pull-request runs receive only `contents: read`. Pages write and OIDC token write exist only on the manual-deploy caller. Nested deploy jobs inherit the caller grant: GitHub startup-fails if a reusable job requests `pages: write` while the PR caller only has `contents: read`. Checkouts use `persist-credentials: false`. `${{ inputs.* }}` values are passed through `env:` and never interpolated into `run:` shells.
 - **VERITY**: this file is the P4 evidence receipt. Local command output is recorded below. Unverified items stay labeled UNVERIFIED.
 
 ## Workflows
@@ -40,8 +40,8 @@ Reusable jobs (STRATA54):
 2. `static-asset-validation` — `contents: read` — `scripts/validate_static_assets.py`
 3. `secret-detection` — `contents: read` — `scripts/scan_secrets.py`
 4. `browser-regression` — needs static assets — `scripts/browser_regression.py`
-5. `build-pages-artifact` — needs all four validation jobs — stages the allowlist into `_site`, then configure/upload Pages artifact
-6. `deploy-pages` — needs the artifact job — `actions/deploy-pages`
+5. `build-pages-artifact` — needs all four validation jobs — stages the allowlist into `_site`, then configure/upload Pages artifact. Inherits caller permissions so PR validation never requests Pages write.
+6. `deploy-pages` — needs the artifact job — `actions/deploy-pages`. Inherits caller permissions for the same reason.
 
 Jobs 5 and 6 run only when `deploy_requested == true` and `neuro_deploy_authorization == 'NEURO-APPROVED-DEPLOY'`.
 
@@ -139,6 +139,10 @@ P4 adds files only:
 - `docs/LAMP54-PAGES-CI-CD-P4.md`
 
 These existing paths stay untouched: the four `rooms/*/main.py` builds, `tools/check_margaret_replays.py`, `SHA256SUMS.txt`, `BUILD-RECEIPT.md`, `DESIGN.md`, `EVIDENCE.md`, `QUALIFICATION.md`, `index.html`, `.nojekyll`, `README.md`, and all four `previews/*.png`.
+
+## CI note after first draft push
+
+The first pull-request run of `LAMP54 Pages` concluded `startup_failure` with zero jobs. Cause: the reusable deploy jobs requested `pages: write` and `id-token: write`, but the PR `validate` caller grants only `contents: read`. GitHub rejects that nested elevation before any job starts. The follow-up commit makes deploy jobs inherit the caller grant so PR validation stays read-only and manual deploy can still publish.
 
 ## PRODUCTION HOLD
 

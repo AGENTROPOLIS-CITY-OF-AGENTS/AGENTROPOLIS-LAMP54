@@ -27,7 +27,10 @@ on:
         type: string
         default: index.html,.nojekyll,BUILD-RECEIPT.md,DESIGN.md,EVIDENCE.md,QUALIFICATION.md,SHA256SUMS.txt,previews
 
-permissions: {}
+# Do not set workflow-level permissions here. Nested jobs inherit the caller
+# grant. GitHub startup-fails if a nested job requests pages/id-token write
+# while the PR validate caller only has contents: read. FORCEFIELD54
+# default-deny lives on the caller (`permissions: {}` plus job grants).
 
 jobs:
   checksum-integrity:
@@ -111,10 +114,8 @@ jobs:
     if: ${{ inputs.deploy_requested == true && inputs.neuro_deploy_authorization == 'NEURO-APPROVED-DEPLOY' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+    # Inherit caller permissions. PR validate grants contents: read only.
+    # Manual deploy grants contents: read, pages: write, id-token: write.
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -179,9 +180,7 @@ jobs:
     if: ${{ inputs.deploy_requested == true && inputs.neuro_deploy_authorization == 'NEURO-APPROVED-DEPLOY' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
+    # Inherit caller permissions so PR validation never requests Pages write.
     environment:
       name: ${{ inputs.environment_name }}
       url: ${{ steps.deployment.outputs.page_url }}
