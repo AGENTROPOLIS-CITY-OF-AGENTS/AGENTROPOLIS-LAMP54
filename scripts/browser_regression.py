@@ -42,6 +42,15 @@ ROOM_TITLES = [
     "A day with Margaret",
     "FILAMENT",
 ]
+RECEIPT_MARKERS = (
+    "ALLOW demo receipt LAMP54-",
+    "LOCAL PREVIEW - NO AUTHORITY",
+)
+
+
+def receipt_ok(text: str) -> bool:
+    value = (text or "").strip()
+    return bool(value) and any(marker in value for marker in RECEIPT_MARKERS)
 CHROME_CANDIDATES = (
     "google-chrome",
     "google-chrome-stable",
@@ -438,7 +447,7 @@ def run_viewport(session: CdpSession, page_url: str, page_port: int, name: str, 
     session.drain(0.4)
     state = session.evaluate(PAGE_STATE_JS)
     receipt = state.get("receipt") or ""
-    if "ALLOW demo receipt LAMP54-" not in receipt:
+    if not receipt_ok(receipt):
         failures.append(f"{name}: receipt text missing after PRESENT SLIP ({receipt!r})")
         print(f"FAIL {name}: receipt text missing ({receipt!r})")
     else:
@@ -495,7 +504,7 @@ def run_viewport(session: CdpSession, page_url: str, page_port: int, name: str, 
     for label, selector in (
         ("FRONT", "[data-view='front']"),
         ("ORBIT", "[data-view='orbit']"),
-        ("2D FALLBACK", "#fallbackBtn"),
+        ("CARDS-ONLY", "#fallbackBtn"),
     ):
         clicked = session.evaluate(
             f"""
@@ -644,7 +653,7 @@ def run_playwright(page_url: str) -> list[str]:
                     print(f"OK   {name}: #app hidden before gate")
                 page.locator("#enter").click()
                 receipt = page.locator("#receipt").inner_text()
-                if "ALLOW demo receipt LAMP54-" not in receipt:
+                if not receipt_ok(receipt):
                     failures.append(f"{name}: receipt text missing")
                 else:
                     print(f"OK   {name}: receipt text appeared")
@@ -683,7 +692,7 @@ def run_playwright(page_url: str) -> list[str]:
                 page.locator("[data-view='orbit']").click()
                 print(f"OK   {name}: clicked ORBIT")
                 page.locator("#fallbackBtn").click()
-                print(f"OK   {name}: clicked 2D FALLBACK")
+                print(f"OK   {name}: clicked CARDS-ONLY")
                 if console_errors:
                     failures.append(f"{name}: console errors {console_errors}")
                 else:

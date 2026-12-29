@@ -3,7 +3,7 @@
 Date: 2026-12-28. Budget $0. Production HOLD. Authority NONE.
 No merge, no Pages deploy, no repository visibility change, no `pai login`, no `pai env submit`, and no official hackathon submission without explicit NEURO approval.
 
-This receipt records the P4 GitHub Pages CI/CD architecture added on top of `main` `4ec3361c5ae63b599b3317d385227c891a1c120c`. Existing showcase, receipt, qualification, preview, and room-build files are unchanged.
+This receipt records the P4 GitHub Pages CI/CD architecture added on top of `main` `4ec3361c5ae63b599b3317d385227c891a1c120c`. The original P4 commits left existing showcase, receipt, qualification, preview, and room-build files unchanged. A later owner commit on this branch, `93d5d4c`, updated `index.html` for the cards-only fallback.
 
 ## Architecture mapped to QUALIFICATION.md
 
@@ -68,7 +68,7 @@ Every `uses:` line for an official action is pinned to a 40-character commit SHA
 | `scripts/verify_repo_checksums.py` | Git-tracked `SHA256SUMS.txt` rows match; four `rooms/*/main.py` files are present and locked to the known SHA-256 values; `py_compile` passes on the four room builds and `tools/check_margaret_replays.py`; the 9 local-only untracked manifest rows are logged and do not fail the repo check when absent |
 | `scripts/validate_static_assets.py` | Required showcase files exist; four preview PNGs have valid headers and are non-empty; `index.html` has zero external `http://` / `https://` loads; HERMES CITY tokens, ENTITY54 gate, and honest local-practice / UNKNOWN official-score labels are present; gzip(`index.html`) stays within the 8192-byte MEOEQ shell budget |
 | `scripts/scan_secrets.py` | Fail-closed repo scan for `.env` files, private keys, named model keys with assigned values, GitHub/Stripe/AWS tokens, `?k=` access keys, and quoted password/secret assignments |
-| `scripts/browser_regression.py` | Local `127.0.0.1` server, desktop `1280x800` and phone `390x844`, ENTITY54 gate first, PRESENT SLIP receipt, four room cards, four preview images, FRONT / ORBIT / 2D FALLBACK, zero console errors, zero uncaught page errors, zero failed local requests, zero external network requests. Driver: stdlib Chrome DevTools Protocol, with Playwright only if Chrome is absent and Playwright is already installed |
+| `scripts/browser_regression.py` | Local `127.0.0.1` server, desktop `1280x800` and phone `390x844`, ENTITY54 gate first, PRESENT SLIP receipt, four room cards, four preview images, FRONT / ORBIT / CARDS-ONLY, zero console errors, zero uncaught page errors, zero failed local requests, zero external network requests. Driver: stdlib Chrome DevTools Protocol, with Playwright only if Chrome is absent and Playwright is already installed |
 
 ## `$0` hosting eligibility verdict
 
@@ -124,7 +124,7 @@ Pinned `uses:` count in the reusable workflow: 13 official action steps, all SHA
 - Failures: 0
 - Result: **PASS**
 
-Desktop and phone both showed the ENTITY54 gate first, kept `#app` hidden until PRESENT SLIP, displayed the receipt, revealed `#app`, loaded all 4 room cards and all 4 preview images, accepted FRONT / ORBIT / 2D FALLBACK, and reported zero console errors, zero uncaught page errors, zero failed local requests, and zero external network requests.
+Desktop and phone both showed the ENTITY54 gate first, kept `#app` hidden until PRESENT SLIP, displayed the receipt, revealed `#app`, loaded all 4 room cards and all 4 preview images, accepted FRONT / ORBIT / CARDS-ONLY, and reported zero console errors, zero uncaught page errors, zero failed local requests, and zero external network requests. After owner commit `93d5d4c`, the receipt text is `LOCAL PREVIEW - NO AUTHORITY` and the fallback button label is `CARDS-ONLY`.
 
 ## Preservation
 
@@ -138,7 +138,7 @@ P4 adds files only:
 - `scripts/browser_regression.py`
 - `docs/LAMP54-PAGES-CI-CD-P4.md`
 
-These existing paths stay untouched: the four `rooms/*/main.py` builds, `tools/check_margaret_replays.py`, `SHA256SUMS.txt`, `BUILD-RECEIPT.md`, `DESIGN.md`, `EVIDENCE.md`, `QUALIFICATION.md`, `index.html`, `.nojekyll`, `README.md`, and all four `previews/*.png`.
+The original P4 commits left these paths untouched: the four `rooms/*/main.py` builds, `tools/check_margaret_replays.py`, `SHA256SUMS.txt`, `BUILD-RECEIPT.md`, `DESIGN.md`, `EVIDENCE.md`, `QUALIFICATION.md`, `index.html`, `.nojekyll`, `README.md`, and all four `previews/*.png`. Owner commit `93d5d4c` later modified `index.html` on this branch.
 
 ## CI note after first draft push
 
