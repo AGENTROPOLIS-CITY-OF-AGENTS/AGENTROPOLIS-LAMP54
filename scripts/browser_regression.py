@@ -42,15 +42,8 @@ ROOM_TITLES = [
     "A day with Margaret",
     "FILAMENT",
 ]
-RECEIPT_MARKERS = (
-    "ALLOW demo receipt LAMP54-",
-    "LOCAL PREVIEW - NO AUTHORITY",
-)
-
-
 def receipt_ok(text: str) -> bool:
-    value = (text or "").strip()
-    return bool(value) and any(marker in value for marker in RECEIPT_MARKERS)
+    return (text or "").strip() == "LOCAL PREVIEW - NO AUTHORITY"
 CHROME_CANDIDATES = (
     "google-chrome",
     "google-chrome-stable",
@@ -404,6 +397,63 @@ PAGE_STATE_JS = """
 """
 
 
+FALLBACK_STATE_JS = """
+(() => {
+  const c = document.getElementById('c');
+  const stage = document.getElementById('stage');
+  const button = document.getElementById('fallbackBtn');
+  const controls = [...document.querySelectorAll('[data-view]')];
+  return {canvasHidden: c.hidden || getComputedStyle(c).display === 'none',
+    stageHidden: stage.hidden || getComputedStyle(stage).display === 'none',
+    pressed: button.getAttribute('aria-pressed'), disabled: button.disabled,
+    viewDisabled: controls.map(b => b.disabled),
+    status: document.getElementById('gl-status').textContent,
+    cards: document.querySelectorAll('#rooms .card').length};
+})()
+"""
+
+def fallback_errors(state, hidden, unavailable):
+    problems = []
+    if state.get("canvasHidden") is not hidden or state.get("stageHidden") is not hidden:
+        problems.append("canvas/stage visibility mismatch")
+    if state.get("pressed") != ("true" if hidden else "false"):
+        problems.append("aria-pressed mismatch")
+    if state.get("disabled") is not unavailable:
+        problems.append("fallback availability mismatch")
+    if state.get("viewDisabled") != [hidden, hidden]:
+        problems.append("orbit controls state mismatch")
+    status = state.get("status", "")
+    expected = ("WebGL unavailable." if unavailable else
+                "Cards-only fallback on." if hidden else "WebGL tower active.")
+    if not status.startswith(expected):
+        problems.append("status mismatch")
+    if state.get("cards") != 4:
+        problems.append("room cards missing")
+    return problems
+
+
+def check_fallback(evaluate, name):
+    failures = []
+    state = evaluate(FALLBACK_STATE_JS)
+    unavailable = state.get("disabled") is True
+    phases = [("entry", state, unavailable, unavailable)]
+    if not unavailable:
+        for selector in ("[data-view='front']", "[data-view='orbit']"):
+            evaluate("document.querySelector(" + repr(selector) + ").click()")
+        evaluate("document.getElementById('fallbackBtn').click()")
+        phases.append(("cards-only", evaluate(FALLBACK_STATE_JS), True, False))
+        evaluate("document.getElementById('fallbackBtn').click()")
+        phases.append(("restored", evaluate(FALLBACK_STATE_JS), False, False))
+    for phase, snapshot, hidden, unavailable in phases:
+        found = fallback_errors(snapshot, hidden, unavailable)
+        if found:
+            failures.extend(f"{name}: {phase}: {error}" for error in found)
+            print(f"FAIL {name}: {phase} {found}")
+        else:
+            print(f"OK   {name}: {phase} visibility, ARIA, status and controls")
+    return failures
+
+
 def run_viewport(session: CdpSession, page_url: str, page_port: int, name: str, width: int, height: int, mobile: bool) -> list[str]:
     failures: list[str] = []
     print(f"\n== viewport {name} {width}x{height} ==")
@@ -501,27 +551,7 @@ def run_viewport(session: CdpSession, page_url: str, page_port: int, name: str, 
     else:
         print(f"OK   {name}: all 4 preview images loaded")
 
-    for label, selector in (
-        ("FRONT", "[data-view='front']"),
-        ("ORBIT", "[data-view='orbit']"),
-        ("CARDS-ONLY", "#fallbackBtn"),
-    ):
-        clicked = session.evaluate(
-            f"""
-            (() => {{
-              const btn = document.querySelector({selector!r});
-              if (!btn) return false;
-              btn.click();
-              return true;
-            }})()
-            """
-        )
-        session.drain(0.2)
-        if not clicked:
-            failures.append(f"{name}: {label} button missing")
-            print(f"FAIL {name}: {label} button missing")
-        else:
-            print(f"OK   {name}: clicked {label}")
+    failures.extend(check_fallback(session.evaluate, name))
 
     session.drain(0.4)
     console_errors, page_errors = collect_console_issues(session.events)
@@ -687,12 +717,7 @@ def run_playwright(page_url: str) -> list[str]:
                     failures.append(f"{name}: preview images failed to load")
                 else:
                     print(f"OK   {name}: all 4 preview images loaded")
-                page.locator("[data-view='front']").click()
-                print(f"OK   {name}: clicked FRONT")
-                page.locator("[data-view='orbit']").click()
-                print(f"OK   {name}: clicked ORBIT")
-                page.locator("#fallbackBtn").click()
-                print(f"OK   {name}: clicked CARDS-ONLY")
+                failures.extend(check_fallback(page.evaluate, name))
                 if console_errors:
                     failures.append(f"{name}: console errors {console_errors}")
                 else:
