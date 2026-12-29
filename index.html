@@ -24,39 +24,46 @@ button.ghost{background:transparent;color:var(--cyan);border:1px solid var(--lin
 <main id="app" hidden>
 <div id="stage"><canvas id="c" tabindex="0" role="img" aria-label="Interactive WebGL LAMP54 tower. Drag or use left and right arrow keys to orbit."></canvas></div>
 <p id="gl-status" role="status" style="padding:0 16px"></p>
-<div style="padding:0 16px"><button class="ghost" data-view="front">FRONT</button> <button class="ghost" data-view="orbit">ORBIT</button> <button class="ghost" id="fallbackBtn" aria-pressed="false">2D FALLBACK</button></div>
-<section class="grid" id="rooms" aria-label="Lamp54 rooms"></section>
+<div style="padding:0 16px"><button class="ghost" data-view="front">FRONT</button> <button class="ghost" data-view="orbit">ORBIT</button> <button class="ghost" id="fallbackBtn" aria-pressed="false">CARDS-ONLY</button></div>
+<section class="grid" id="rooms" tabindex="-1" aria-label="Lamp54 rooms"></section>
 <section class="grid"><article class="card"><h3>EVIDENCE</h3><p>Shadow 16/33 to 33/33, Gym 12/32 to 32/32 local practice. Margaret offline checker 121/121, not official rubric. FILAMENT speech polish local, AI-judged official unknown. See <a href="BUILD-RECEIPT.md">BUILD-RECEIPT.md</a> (added by PR #1).</p></article>
 <article class="card"><h3>GOVERNANCE</h3><p>ENTITY54 authorization, VERITY verification, FA54 receipts: proposed integration only, no live contract claimed. Authority NONE.</p></article>
-<article class="card"><h3>STATUS</h3><p class="lime">Implemented: static showcase, WebGL tower with 2D fallback.</p><p>Simulated: gate receipt.</p><p class="red">Unavailable: official scores, submission, Pages deploy.</p></article></section>
+<article class="card"><h3>STATUS</h3><p class="lime">Implemented: static showcase, WebGL tower with cards-only fallback.</p><p>Simulated: gate receipt.</p><p class="red">Unavailable: official scores, submission, Pages deploy.</p></article></section>
 </main>
 <script>
+
 "use strict";
 const rooms=[["Shadow Story","shadow-theatre","33/33 local"],["Home Gym","my-home-gym","32/32 local"],["A day with Margaret","a-day-with-margaret","121/121 offline checker"],["FILAMENT","dj-club","speech polish local"]];
 const grid=document.getElementById('rooms');
 rooms.forEach(r=>{const a=document.createElement('article');a.className='card';const h=document.createElement('h3');h.textContent=r[0];const img=document.createElement('img');img.src='previews/'+r[1]+'.png';img.alt=r[0]+' 3D replay preview (from PR #1)';img.loading='lazy';img.onerror=()=>img.remove();const p=document.createElement('p');p.textContent=r[2]+' - Official score UNKNOWN';a.append(h,img,p);grid.append(a)});
 const cv=document.getElementById('c'),status=document.getElementById('gl-status');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ang=0,gl=null,prog=null,buf=null,count=0;
+let ang=0,gl=null,prog=null,buf=null,count=0,ready=false,cardsOnly=false,drag=false,px=0;
+const fallback=document.getElementById('fallbackBtn'), views=Array.from(document.querySelectorAll('[data-view]')),stage=document.getElementById('stage');
+function syncPresentation(){const show=ready&&!cardsOnly;stage.hidden=!show;cv.hidden=!show;cv.tabIndex=show?0:-1;fallback.setAttribute('aria-pressed',String(!show));fallback.disabled=!ready;views.forEach(b=>b.disabled=!show);status.textContent=show?'WebGL tower active. Drag or arrow keys to orbit.':ready?'Cards-only fallback on. Room cards below carry all information.':'WebGL unavailable. Room cards below carry all information.';}
+function qualify(){ready=false;try{ready=initGL()===true;}catch(e){ready=false;}syncPresentation();if(ready&&!cardsOnly)draw();}
+function lose(){const hadFocus=document.activeElement===cv||views.includes(document.activeElement)||document.activeElement===fallback;ready=false;drag=false;syncPresentation();if(hadFocus)grid.focus();}
 function initGL(){gl=cv.getContext('webgl',{antialias:false})||cv.getContext('experimental-webgl');if(!gl)return false;
 const vs='attribute vec3 p;attribute vec3 c;varying vec3 v;uniform float a;void main(){float s=sin(a),q=cos(a);vec3 r=vec3(p.x*q-p.z*s,p.y,p.x*s+p.z*q);gl_Position=vec4(r.x*.8,r.y,r.z*.5+.5,1.);gl_PointSize=5.;v=c;}';
 const fs='precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1.);}';
 function sh(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);return gl.getShaderParameter(s,gl.COMPILE_STATUS)?s:null}
 const v=sh(gl.VERTEX_SHADER,vs),f=sh(gl.FRAGMENT_SHADER,fs);if(!v||!f)return false;
-prog=gl.createProgram();gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return false;
+prog=gl.createProgram();if(!prog)return false;gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return false;
 const pts=[];for(let i=0;i<11;i++){const x=-.8+i*.16,h=.35+((i*37)%40)/100;for(let y=-.8;y<-.8+h*1.4;y+=.09){pts.push(x,y,(i%3)*.12-.12, i%3?0:1,i%3?.9:.15,i%3?1:.22)}}
-count=pts.length/6;buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pts),gl.STATIC_DRAW);return true}
-function draw(){const dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.max(1,cv.clientWidth*dpr);cv.height=Math.max(1,cv.clientHeight*dpr);
+count=pts.length/6;buf=gl.createBuffer();if(!buf)return false;gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pts),gl.STATIC_DRAW);return !gl.isContextLost()&&gl.getError()===gl.NO_ERROR}
+function draw(){if(!ready||cardsOnly)return; if(gl.isContextLost()){lose();return;} const dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.max(1,cv.clientWidth*dpr);cv.height=Math.max(1,cv.clientHeight*dpr);
 if(gl&&prog){gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-const p=gl.getAttribLocation(prog,'p'),c=gl.getAttribLocation(prog,'c');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);gl.uniform1f(gl.getUniformLocation(prog,'a'),ang);gl.drawArrays(gl.POINTS,0,count);status.textContent='WebGL tower active. Drag or arrow keys to orbit.'}
-else{status.textContent='WebGL unavailable. 2D fallback: room cards below carry all information.';cv.hidden=true}}
-document.getElementById('enter').onclick=()=>{document.getElementById('app').hidden=false;document.getElementById('receipt').textContent=' ALLOW demo receipt LAMP54-'+Date.now().toString(36);if(!gl)initGL();draw();cv.focus()};
-let drag=false,px=0;cv.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(drag){ang+=(e.clientX-px)*.01;px=e.clientX;draw()}});
+const p=gl.getAttribLocation(prog,'p'),c=gl.getAttribLocation(prog,'c');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);gl.uniform1f(gl.getUniformLocation(prog,'a'),ang);gl.drawArrays(gl.POINTS,0,count);if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)lose();}
+else{lose()}}
+document.getElementById('enter').onclick=()=>{document.getElementById('app').hidden=false;document.getElementById('receipt').textContent='LOCAL PREVIEW - NO AUTHORITY';if(!ready)qualify();else draw();if(ready&&!cardsOnly)cv.focus();else grid.focus();};
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lose()});cv.addEventListener('webglcontextrestored',()=>qualify());
+cv.addEventListener('pointerdown',e=>{if(!ready||cardsOnly)return;drag=true;px=e.clientX;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(ready&&!cardsOnly&&drag){ang+=(e.clientX-px)*.01;px=e.clientX;draw()}});
 cv.addEventListener('pointerup',()=>drag=false);cv.addEventListener('pointercancel',()=>drag=false);
-cv.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){ang-=.15;draw();e.preventDefault()}if(e.key==='ArrowRight'){ang+=.15;draw();e.preventDefault()}});
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{ang=b.dataset.view==='front'?0:1.2;draw()});
-document.getElementById('fallbackBtn').onclick=e=>{const on=cv.hidden;cv.hidden=!on;e.currentTarget.setAttribute('aria-pressed',String(on));status.textContent=on?'2D fallback on. Room cards below carry all information.':'WebGL tower active.';if(!on)draw()};
+cv.addEventListener('keydown',e=>{if(!ready||cardsOnly)return;if(e.key==='ArrowLeft'){ang-=.15;draw();e.preventDefault()}if(e.key==='ArrowRight'){ang+=.15;draw();e.preventDefault()}});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(!ready||cardsOnly)return;ang=b.dataset.view==='front'?0:1.2;draw()});
+fallback.onclick=()=>{if(!ready)return;cardsOnly=!cardsOnly;drag=false;syncPresentation();if(!cardsOnly)draw()};
 addEventListener('resize',()=>{if(!document.getElementById('app').hidden&&!cv.hidden)draw()});
-if(reduced)status.textContent='Reduced motion respected: no auto-animation.';
+syncPresentation();
+
 </script></body></html>
